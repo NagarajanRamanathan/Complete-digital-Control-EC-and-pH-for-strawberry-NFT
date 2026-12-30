@@ -1,5 +1,9 @@
-#include <Arduino.h>
+//This is basic PI controller - Kp, Ki values are fixed and suitable only for Yamasaki solution and mixer tank capacity of 4 liters
+//Calibrate this value when you are changing the liquid and tank capacity.
+//Yamasaki used in our experiment consist of two solutions A and B; 
+//While mixing, equal amount of solutions from each tank has to be pumped, thats why divided by 2 is used in line 245 
 
+#include <Arduino.h>
 #include <SoftwareSerial.h> //Include the library
 SoftwareSerial mySerial(20, 21); // RX, TX //44, 43-esp32s3
 
@@ -10,13 +14,12 @@ SoftwareSerial mySerial(20, 21); // RX, TX //44, 43-esp32s3
 unsigned int fieldnumber3 = 3;
 unsigned int fieldnumber6 = 6;
 unsigned int fieldnumber7 = 7;
-//const unsigned long interval = 120000; //1800000;  // 30 minutes = 1,800,000 milliseconds
-//unsigned long previousMillis = 0;
+
 
 //wifi initiation
 #include <WiFi.h>
-const char* ssid = "Galaxy A15 7591"; //Galaxy A15 7591//IPGOneX
-const char* password = "12345678"; //12345678//grppa000
+const char* ssid = "xxxxxx"; //Enter your user id
+const char* password = "xxxxx"; //Enter the corresponding password
 WiFiClient client;
 
 //I2C declaration for Atlas EC device 
@@ -39,8 +42,8 @@ float e0;
 float e1=0;
 float e2=0;
 float reference = 800;
-float Kp = 0.55;//3.1
-float Ki = 0.25;//0.8
+float Kp = 0.55;
+float Ki = 0.25;
 float Kd = 0;
 int h = 600000;  
 int Ti;
@@ -130,8 +133,8 @@ void loop()
       if (waitForNewReading(1000)) // wait for register to clear and Read EC only if new data is ready
       {  
         data = read_EC();
-        //ThingSpeak.writeField(CHANNEL_ID, 3, data, CHANNEL_WRITEAPI_KEY);
-        //waitfordelay(15000);
+        ThingSpeak.writeField(CHANNEL_ID, 3, data, CHANNEL_WRITEAPI_KEY);
+        waitfordelay(15000);
         // Clear the new reading flag (set NRA register to 0x00)
         Wire.beginTransmission(i2c_device_address);
         Wire.write(nra);
@@ -239,24 +242,20 @@ void PID()
       pumpf = deltau/Base_EC*Base_ml;
       Serial.print("Total NS: ");
       Serial.println(pumpf);  
-      int pump = int(pumpf / 2);//convert float to integer
+      int pump = int(pumpf / 2);//convert float to integer and 2 separate solutions are used
       Serial.print("NS to pump by each pump: ");
       Serial.println(pump); 
-
       char command[10];  //Format command string 
       snprintf(command, sizeof(command), "D,%d", pump);
-      
       send_cmd(command);
       Serial.print("I2C yellow Pump working");  
       Serial.println(command);
       waitfordelay(500);
-      
       send_cmd2(command); 
       Serial.print("I2C orange Pump working");  
       Serial.println(command);
       waitfordelay(500);
-        
-      //ThingSpeak.writeField(CHANNEL_ID, 6, pump, CHANNEL_WRITEAPI_KEY);
+      ThingSpeak.writeField(CHANNEL_ID, 6, pump, CHANNEL_WRITEAPI_KEY);
       waitfordelay(15000);   
     } 
     if(deltau<0 & feedback>820)
@@ -268,7 +267,7 @@ void PID()
       mySerial.print(comand);
       waitfordelay(500);
 
-      //ThingSpeak.writeField(CHANNEL_ID, 7, pump_Water, CHANNEL_WRITEAPI_KEY);
+      ThingSpeak.writeField(CHANNEL_ID, 7, pump_Water, CHANNEL_WRITEAPI_KEY);
       waitfordelay(15000);   
     }
   float data = 0; //this line added
